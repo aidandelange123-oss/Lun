@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lun - Tornado Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem 2rem;
+            border-bottom: 2px solid #e74c3c;
+        }
+
+        .header h1 {
+            color: #e74c3c;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .header p {
+            color: #bdc3c7;
+            margin-top: 0.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .stat-card.danger {
+            border-left-color: #e74c3c;
+        }
+
+        .stat-card.warning {
+            border-left-color: #f39c12;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-card.danger .stat-number {
+            color: #e74c3c;
+        }
+
+        .stat-label {
+            color: #bdc3c7;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+
+        .tornado-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .tornado-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tornado-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
+        }
+
+        .tornado-card.ef0 { border-color: #27ae60; }
+        .tornado-card.ef1 { border-color: #2ecc71; }
+        .tornado-card.ef2 { border-color: #f39c12; }
+        .tornado-card.ef3 { border-color: #e67e22; }
+        .tornado-card.ef4 { border-color: #e74c3c; }
+        .tornado-card.ef5 { border-color: #c0392b; }
+
+        .ef-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .ef0 .ef-badge { background: #27ae60; }
+        .ef1 .ef-badge { background: #2ecc71; }
+        .ef2 .ef-badge { background: #f39c12; color: #000; }
+        .ef3 .ef-badge { background: #e67e22; }
+        .ef4 .ef-badge { background: #e74c3c; }
+        .ef5 .ef-badge { background: #c0392b; }
+
+        .tornado-header {
+            margin-bottom: 1rem;
+            padding-right: 5rem;
+        }
+
+        .tornado-location {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .tornado-time {
+            color: #bdc3c7;
+            font-size: 0.9rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            color: #bdc3c7;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 0.3rem;
+        }
+
+        .escape-routes {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .escape-routes h4 {
+            color: #3498db;
+            margin-bottom: 0.8rem;
+            font-size: 1rem;
+        }
+
+        .route-item {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid #3498db;
+        }
+
+        .route-text {
+            font-size: 0.95rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .route-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #bdc3c7;
+        }
+
+        .time-left {
+            background: rgba(231, 76, 60, 0.2);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            text-align: center;
+            border: 1px solid #e74c3c;
+        }
+
+        .time-label {
+            color: #e74c3c;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .time-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-top: 0.3rem;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        .status-active {
+            background: #2ecc71;
+        }
+
+        .status-dissipated {
+            background: #95a5a6;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .no-tornadoes {
+            text-align: center;
+            padding: 3rem;
+            color: #bdc3c7;
+            font-size: 1.2rem;
+        }
+
+        .connection-status {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            padding: 0.8rem 1.5rem;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 30px;
+            font-size: 0.9rem;
+            z-index: 1000;
+        }
+
+        .connected {
+            color: #2ecc71;
+        }
+
+        .disconnected {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌪️ Lun</h1>
+        <p>Advanced Tornado Detection & Tracking System for Storm Chasers</p>
+    </div>
+
+    <div class="container">
+        <div class="stats-bar">
+            <div class="stat-card danger">
+                <div class="stat-number" id="active-count">0</div>
+                <div class="stat-label">Active Tornadoes</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-number" id="severe-count">0</div>
+                <div class="stat-label">EF3+ Tornadoes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="total-detected">0</div>
+                <div class="stat-label">Total Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="last-update">--:--</div>
+                <div class="stat-label">Last Update</div>
+            </div>
+        </div>
+
+        <div class="tornado-grid" id="tornado-grid">
+            <div class="no-tornadoes">
+                <p>⏳ Waiting for tornado detections...</p>
+                <p style="margin-top: 1rem; font-size: 0.9rem;">Real-time data will appear here</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="connection-status" id="connection-status">
+        <span class="status-indicator disconnected"></span>
+        <span id="connection-text">Connecting...</span>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let tornadoes = [];
+        let totalDetected = 0;
+
+        // Connection status
+        socket.on('connect', () => {
+            document.getElementById('connection-status').className = 'connection-status connected';
+            document.getElementById('connection-text').textContent = 'Connected to Lun';
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('connection-status').className = 'connection-status disconnected';
+            document.getElementById('connection-text').textContent = 'Disconnected';
+        });
+
+        // Initial data
+        socket.on('initial-data', (data) => {
+            tornadoes = data;
+            totalDetected = data.length;
+            renderTornadoes();
+            updateStats();
+        });
+
+        // New tornado detected
+        socket.on('tornado-detected', (tornado) => {
+            tornadoes.unshift(tornado);
+            totalDetected++;
+            renderTornadoes();
+            updateStats();
+            
+            // Show notification
+            showNotification(`New ${tornado.efScale} tornado detected in ${tornado.location}!`);
+        });
+
+        // Tornado dissipated
+        socket.on('tornado-dissipated', (tornado) => {
+            const index = tornadoes.findIndex(t => t.id === tornado.id);
+            if (index > -1) {
+                tornadoes.splice(index, 1);
+                renderTornadoes();
+                updateStats();
+            }
+        });
+
+        // Regular updates
+        socket.on('tornado-update', (data) => {
+            tornadoes = data;
+            renderTornadoes();
+            updateStats();
+        });
+
+        function renderTornadoes() {
+            const grid = document.getElementById('tornado-grid');
+            
+            if (tornadoes.length === 0) {
+                grid.innerHTML = `
+                    <div class="no-tornadoes">
+                        <p>⏳ Waiting for tornado detections...</p>
+                        <p style="margin-top: 1rem; font-size: 0.9rem;">Real-time data will appear here</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = tornadoes.map(tornado => `
+                <div class="tornado-card ${tornado.efScale.toLowerCase()}">
+                    <div class="ef-badge">${tornado.efScale}</div>
+                    <div class="tornado-header">
+                        <div class="tornado-location">
+                            <span class="status-indicator status-${tornado.status}"></span>
+                            ${tornado.location}
+                        </div>
+                        <div class="tornado-time">
+                            Detected: ${new Date(tornado.detectedAt).toLocaleTimeString()}
+                        </div>
+                    </div>
+                    
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Speed</div>
+                            <div class="info-value">${tornado.speed} mph</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Direction</div>
+                            <div class="info-value">${getCardinalDirection(tornado.direction)} (${tornado.direction}°)</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Width</div>
+                            <div class="info-value">${tornado.width} yards</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Coordinates</div>
+                            <div class="info-value">${tornado.coordinates.lat.toFixed(4)}, ${tornado.coordinates.lon.toFixed(4)}</div>
+                        </div>
+                    </div>
+
+                    <div class="escape-routes">
+                        <h4>🛡️ Escape Routes</h4>
+                        ${tornado.escapeRoutes.map(route => `
+                            <div class="route-item">
+                                <div class="route-text">${route.route}</div>
+                                <div class="route-meta">
+                                    <span>Distance: ${route.distance}</span>
+                                    <span>Safety: ${route.safety}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="time-left">
+                        <div class="time-label">Time Until Dissipation</div>
+                        <div class="time-value">${Math.max(0, Math.floor(tornado.dissipationTime))} min</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const activeCount = tornadoes.filter(t => t.status === 'active').length;
+            const severeCount = tornadoes.filter(t => ['EF3', 'EF4', 'EF5'].includes(t.efScale)).length;
+            
+            document.getElementById('active-count').textContent = activeCount;
+            document.getElementById('severe-count').textContent = severeCount;
+            document.getElementById('total-detected').textContent = totalDetected;
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        }
+
+        function getCardinalDirection(degrees) {
+            const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+            const index = Math.round(degrees / 45) % 8;
+            return directions[index];
+        }
+
+        function showNotification(message) {
+            // Simple browser notification
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Lun Tornado Alert', {
+                    body: message,
+                    icon: '🌪️'
+                });
+            } else if ('Notification' in window && Notification.permission !== 'denied') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification('Lun Tornado Alert', {
+                            body: message,
+                            icon: '🌪️'
+                        });
+                    }
+                });
+            }
+        }
+
+        // Request notification permission on load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Auto-refresh stats every minute
+        setInterval(updateStats, 60000);
+    </script>
+</body>
+</html>
